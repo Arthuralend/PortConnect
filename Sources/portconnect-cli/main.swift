@@ -10,7 +10,7 @@ let usage = """
       gptk-import <runtime-id> <папка GPTK> добавить D3DMetal из Game Porting Toolkit
       dxvk-download                         скачать DXVK-macOS
       bottles                               список бутылок
-      create <имя> [runtime-id]             создать бутылку
+      create <имя> [runtime-id] [--no-msync] [--backend=…]  создать бутылку
       set <бутылка> <ключ> <значение>       настройка: backend, windows, msync, retina, hud, runtime
       wine <бутылка> <аргументы…>           выполнить wine в бутылке и дождаться завершения
       run <бутылка> <файл> [аргументы…]     запустить .exe/.msi/.lnk и дождаться завершения
@@ -78,7 +78,14 @@ func main() async -> Int32 {
             }
         case "create":
             guard let name = args.first else { throw PortConnectError.message(usage) }
-            let created = try await BottleStore.create(name: name, runtimeID: args.count > 1 ? args[1] : nil, log: log)
+            var settings = BottleSettings()
+            var runtimeID: String?
+            for option in args.dropFirst() {
+                if option == "--no-msync" { settings.msync = false }
+                else if option.hasPrefix("--backend="), let v = GraphicsBackend(rawValue: String(option.dropFirst(10))) { settings.backend = v }
+                else { runtimeID = option.hasPrefix("--runtime=") ? String(option.dropFirst(10)) : option }
+            }
+            let created = try await BottleStore.create(name: name, runtimeID: runtimeID, settings: settings, log: log)
             say(created.id)
         case "set":
             guard args.count == 3 else { throw PortConnectError.message(usage) }

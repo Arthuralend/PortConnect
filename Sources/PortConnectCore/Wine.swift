@@ -58,6 +58,7 @@ public struct WineContext: Sendable {
         env["DYLD_FALLBACK_LIBRARY_PATH"] = [runtime.lib.path, external, "/usr/lib"].joined(separator: ":")
         env["DYLD_FALLBACK_FRAMEWORK_PATH"] = [external, "/System/Library/Frameworks"].joined(separator: ":")
         env["MVK_CONFIG_RESUME_LOST_DEVICE"] = "1"
+        env["MVK_CONFIG_LOG_LEVEL"] = env["MVK_CONFIG_LOG_LEVEL"] ?? "1"  // errors only
         if s.msync { env["WINEMSYNC"] = "1" }
         if s.esync { env["WINEESYNC"] = "1" }
         if s.metalHUD { env["MTL_HUD_ENABLED"] = "1" }
@@ -75,30 +76,31 @@ public struct WineContext: Sendable {
     /// Runs wine with `arguments` and waits for it to exit.
     @discardableResult
     public func run(_ arguments: [String], extraEnvironment: [String: String] = [:],
-                    currentDirectory: URL? = nil,
+                    currentDirectory: URL? = nil, timeout: TimeInterval? = nil,
                     onOutput: (@Sendable (String) -> Void)? = nil) async throws -> ProcessResult {
         let fallback = FileManager.default.isDirectory(bottle.driveC) ? bottle.driveC : bottle.directory
         return try await Shell.run(runtime.wine, arguments, environment: environment(extra: extraEnvironment),
-                                   currentDirectory: currentDirectory ?? fallback, onOutput: onOutput)
+                                   currentDirectory: currentDirectory ?? fallback, timeout: timeout, onOutput: onOutput)
     }
 
     @discardableResult
-    public func check(_ arguments: [String], onOutput: (@Sendable (String) -> Void)? = nil) async throws -> ProcessResult {
-        let result = try await run(arguments, onOutput: onOutput)
+    public func check(_ arguments: [String], timeout: TimeInterval = 120,
+                      onOutput: (@Sendable (String) -> Void)? = nil) async throws -> ProcessResult {
+        let result = try await run(arguments, timeout: timeout, onOutput: onOutput)
         guard result.succeeded else {
             throw PortConnectError.commandFailed("wine " + arguments.joined(separator: " "), result.status, result.output)
         }
         return result
     }
 
-    /// Waits until every Windows process of the bottle has exited.
-    public func waitForWineserver() async {
-        _ = try? await Shell.run(runtime.wineserver, ["-w"], environment: environment())
+    /// Waits until every Windows process of the bottle has exited (at most `timeout` seconds).
+    public func waitForWineserver(timeout: TimeInterval = 90) async {
+        _ = try? await Shell.run(runtime.wineserver, ["-w"], environment: environment(), timeout: timeout)
     }
 
     /// Kills every Windows process of the bottle.
     public func killAll() async {
-        _ = try? await Shell.run(runtime.wineserver, ["-k"], environment: environment())
+        _ = try? await Shell.run(runtime.wineserver, ["-k"], environment: environment(), timeout: 30)
     }
 
     /// Wine arguments that open `path` in the right way for its type.

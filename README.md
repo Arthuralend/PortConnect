@@ -19,8 +19,9 @@
 - **Среды Wine.** Сборки Wine для macOS скачиваются из GitHub-релизов Gcenx
   (`Gcenx/game-porting-toolkit`, `Gcenx/macOS_Wine_builds`). Wine, уже установленный через
   Homebrew (`wine-stable`, `game-porting-toolkit`), подхватывается сам.
-- **D3DMetal.** Импорт из образа Apple Game Porting Toolkit, который пользователь
-  скачивает сам: Apple не разрешает его распространять. Создаётся APFS-клон среды
+- **D3DMetal.** Рекомендуемая среда «Game Porting Toolkit» (сборка Gcenx на основе
+  CrossOver) уже содержит D3DMetal. В любую другую скачанную среду D3DMetal можно
+  импортировать из официального образа Apple GPTK: создаётся APFS-клон среды
   с D3DMetal, исходная среда не меняется.
 - **DXVK.** Загрузка DXVK-macOS, копирование DLL в префикс и нужные `WINEDLLOVERRIDES`.
 - **Бутылки** (отдельные префиксы): версия Windows, графический слой, MSync/ESync,
@@ -62,7 +63,7 @@ portconnect-cli run igry ~/Downloads/setup.exe
 ## Ограничения
 
 - Игры с анти-читом уровня ядра (Vanguard, часть EAC/BattlEye) под Wine не работают.
-- D3DMetal работает только со сборками Wine на основе CrossOver (канал «Wine CrossOver»).
+- D3DMetal работает только со сборками Wine на основе CrossOver (канал «Game Porting Toolkit»).
 - Wine для macOS собран под x86-64 и идёт через Rosetta 2. По планам Apple,
   после macOS 27 Rosetta останется только в урезанном виде, для игр.
 

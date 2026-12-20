@@ -10,46 +10,6 @@ export PORTCONNECT_HOME="${RUNNER_TEMP:-/tmp}/portconnect-home"
 rm -rf "$PORTCONNECT_HOME"
 FAILED=0
 step() { echo; echo "######## $*"; }
-check() { local name="$1"; shift; step "$name"; if "$@"; then echo "OK: $name"; else echo "FAIL($?): $name"; FAILED=1; fi; }
-
-{
-step "system"; sw_vers; uname -m; df -h "$HOME" | tail -1
-step "rosetta"; ls /Library/Apple/usr/libexec/oah/ 2>&1 | head -3; arch -x86_64 /usr/bin/true && echo "rosetta works"
-
-step "diagnostics: where Wine builds live"
-"$CLI" repos Gcenx | grep -iE "wine|gptk|porting|crossover|dxvk" || true
-"$CLI" releases Gcenx/macOS_Wine_builds | head -60 || true
-"$CLI" releases Gcenx/game-porting-toolkit | head -30 || true
-"$CLI" releases Gcenx/DXVK-macOS | head -20 || true
-
-check "channels resolve" "$CLI" channels
-CHANNEL="${SMOKE_CHANNEL:-gptk}"
-check "install $CHANNEL" "$CLI" runtime-install "$CHANNEL"
-if ! "$CLI" runtimes | grep -q .; then
-  echo "falling back to wine-stable"
-  check "install wine-stable" "$CLI" runtime-install wine-stable
-fi
-"$CLI" runtimes
-GPTK_ROOT="$("$CLI" runtimes | awk -F'\t' '/^gptk/ {print $NF; exit}')"
-if [[ -n "$GPTK_ROOT" ]]; then
-  step "gptk runtime layout"
-  ls "$GPTK_ROOT" "$GPTK_ROOT/bin" "$GPTK_ROOT/lib" 2>&1 | head -40
-  ls "$GPTK_ROOT/lib/external" 2>&1 | head
-  find "$GPTK_ROOT/.." -maxdepth 3 | head -30
-fi
-
-check "create bottle" "$CLI" create "Smoke Test"
-"$CLI" bottles
-check "cmd ver" "$CLI" wine smoke-test cmd /c ver
-check "registry ProductName" "$CLI" wine smoke-test reg query "HKLM\\Software\\Microsoft\\Windows NT\\CurrentVersion" /v ProductName
-check "registry RetinaMode" "$CLI" wine smoke-test reg query "HKCU\\Software\\Wine\\Mac Driver" /v RetinaMode
-check "dxvk download" "$CLI" dxvk-download
-check "backend dxvk" "$CLI" set smoke-test backend dxvk
-check "run with dxvk (cmd)" "$CLI" run smoke-test 'C:\windows\system32\cmd.exe' /c echo dxvk-run-ok
-ls -la "$PORTCONNECT_HOME/Bottles/smoke-test/prefix/drive_c/windows/system32/" | grep -iE "d3d11|dxgi" || true
-cat "$PORTCONNECT_HOME"/Logs/*.log 2>/dev/null | tail -20
-check "backend back to wined3d" "$CLI" set smoke-test backend wined3d
-
 with_timeout() {  # seconds command…  (macOS has no timeout(1))
   local limit="$1"; shift
   "$@" & local pid=$!
@@ -58,6 +18,42 @@ with_timeout() {  # seconds command…  (macOS has no timeout(1))
   kill "$watchdog" 2>/dev/null
   return $rc
 }
+check() { local name="$1"; shift; step "$name"; if with_timeout 600 "$@"; then echo "OK: $name"; else echo "FAIL($?): $name"; FAILED=1; fi; }
+
+{
+step "system"; sw_vers; uname -m; df -h "$HOME" | tail -1
+step "rosetta"; ls /Library/Apple/usr/libexec/oah/ 2>&1 | head -3; arch -x86_64 /usr/bin/true && echo "rosetta works"
+
+check "channels resolve" "$CLI" channels
+check "install gptk" "$CLI" runtime-install gptk
+check "install wine-stable" "$CLI" runtime-install wine-stable
+"$CLI" runtimes
+GPTK_ID="$("$CLI" runtimes | awk -F'\t' '/^gptk/ {print $1; exit}')"
+STABLE_ID="$("$CLI" runtimes | awk -F'\t' '/^wine-stable/ {print $1; exit}')"
+
+if [[ -n "$GPTK_ID" ]]; then
+  check "gptk bottle (msync)" "$CLI" create "GPTK MSync" "--runtime=$GPTK_ID"
+  check "gptk cmd ver (msync)" "$CLI" wine gptk-msync cmd /c ver
+  "$CLI" kill gptk-msync
+  check "gptk bottle (no msync)" "$CLI" create "GPTK Plain" "--runtime=$GPTK_ID" --no-msync
+  check "gptk cmd ver (no msync)" "$CLI" wine gptk-plain cmd /c ver
+  check "gptk d3dmetal backend" "$CLI" set gptk-plain backend d3dmetal
+  check "gptk run with d3dmetal (cmd)" "$CLI" run gptk-plain 'C:\windows\system32\cmd.exe' /c echo d3dmetal-run-ok
+  cat "$PORTCONNECT_HOME"/Logs/gptk-plain-*.log 2>/dev/null | tail -15
+  "$CLI" kill gptk-plain
+fi
+
+check "create bottle" "$CLI" create "Smoke Test" "--runtime=$STABLE_ID"
+"$CLI" bottles
+check "cmd ver" "$CLI" wine smoke-test cmd /c ver
+check "registry ProductName" "$CLI" wine smoke-test reg query "HKLM\\Software\\Microsoft\\Windows NT\\CurrentVersion" /v ProductName
+check "registry RetinaMode" "$CLI" wine smoke-test reg query "HKCU\\Software\\Wine\\Mac Driver" /v RetinaMode
+check "dxvk download" "$CLI" dxvk-download
+check "backend dxvk" "$CLI" set smoke-test backend dxvk
+check "run with dxvk (cmd)" "$CLI" run smoke-test 'C:\windows\system32\cmd.exe' /c echo dxvk-run-ok
+ls -la "$PORTCONNECT_HOME/Bottles/smoke-test/prefix/drive_c/windows/system32/" | grep -iE "d3d11|dxgi" || true
+cat "$PORTCONNECT_HOME"/Logs/smoke-test-*.log 2>/dev/null | tail -20
+check "backend back to wined3d" "$CLI" set smoke-test backend wined3d
 
 step "steam install (best effort, 15 min max)"
 if with_timeout 900 "$CLI" store-install smoke-test steam; then echo "OK: steam installed"; else echo "WARN: steam install did not finish ($?)"; fi

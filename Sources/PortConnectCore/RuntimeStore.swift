@@ -18,7 +18,7 @@ public struct RuntimeChannel: Identifiable, Sendable {
     public static let all: [RuntimeChannel] = [
         RuntimeChannel(
             id: "gptk", title: "Game Porting Toolkit (Wine CrossOver)",
-            summary: "Wine на исходниках CrossOver в сборке под Apple GPTK. Рекомендуется: с ним работают D3DMetal и MSync.",
+            summary: "Wine на исходниках CrossOver с D3DMetal от Apple (DirectX 11/12 → Metal) и MSync. Рекомендуется.",
             repository: "Gcenx/game-porting-toolkit", assetPrefixes: ["game-porting-toolkit"]),
         RuntimeChannel(
             id: "wine-stable", title: "Wine Stable",

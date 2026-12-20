@@ -54,10 +54,10 @@ struct RuntimesView: View {
 
                 section("D3DMetal (DirectX 11/12 → Metal)") {
                     Text("""
-                        D3DMetal — часть Apple Game Porting Toolkit. Apple не разрешает распространять его вместе \
-                        с другими программами, поэтому скачайте образ сами: developer.apple.com → Downloads → \
-                        «Game Porting Toolkit» (нужен бесплатный Apple ID). Откройте .dmg и нажмите \
-                        «Добавить D3DMetal…» у скачанной среды Game Porting Toolkit. Появится её копия с D3DMetal.
+                        Сборка «Game Porting Toolkit» уже содержит D3DMetal: просто скачайте её выше. \
+                        Для другой среды D3DMetal можно взять из официального образа Apple Game Porting Toolkit \
+                        (developer.apple.com → Downloads, нужен бесплатный Apple ID): откройте .dmg и нажмите \
+                        «Добавить D3DMetal…» у нужной среды. Появится её копия с D3DMetal.
                         """)
                     .foregroundStyle(.secondary)
                     Link("Открыть страницу загрузок Apple", destination: URL(string: "https://developer.apple.com/download/all/?q=game%20porting%20toolkit")!)

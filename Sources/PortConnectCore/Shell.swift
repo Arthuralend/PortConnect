@@ -39,6 +39,7 @@ public enum Shell {
         _ arguments: [String],
         environment: [String: String]? = nil,
         currentDirectory: URL? = nil,
+        timeout: TimeInterval? = nil,
         onOutput: (@Sendable (String) -> Void)? = nil
     ) async throws -> ProcessResult {
         let process = Process()
@@ -67,6 +68,15 @@ public enum Shell {
             }
             do {
                 try process.run()
+                if let timeout {
+                    // Stop processes that hang (wineserver -w, installers waiting for input…).
+                    DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
+                        if process.isRunning {
+                            buffer.append("\n[PortConnect] остановлено по таймауту \(Int(timeout)) с\n")
+                            process.terminate()
+                        }
+                    }
+                }
             } catch {
                 pipe.fileHandleForReading.readabilityHandler = nil
                 continuation.resume(throwing: error)
@@ -81,10 +91,11 @@ public enum Shell {
         _ arguments: [String],
         environment: [String: String]? = nil,
         currentDirectory: URL? = nil,
+        timeout: TimeInterval? = nil,
         onOutput: (@Sendable (String) -> Void)? = nil
     ) async throws -> ProcessResult {
         let result = try await run(executable, arguments, environment: environment,
-                                   currentDirectory: currentDirectory, onOutput: onOutput)
+                                   currentDirectory: currentDirectory, timeout: timeout, onOutput: onOutput)
         guard result.succeeded else {
             let command = ([executable.lastPathComponent] + arguments).joined(separator: " ")
             throw PortConnectError.commandFailed(command, result.status, result.output)

@@ -68,7 +68,8 @@ public struct StoreLauncher: Identifiable, Sendable {
         try await Downloader.download(installerURL, to: installer, progress: progress)
         log(silentArguments == nil ? "Запускаю установщик \(name): пройдите его шаги." : "Устанавливаю \(name)…")
         let args = WineContext.arguments(forTarget: installer.path, arguments: silentArguments ?? [])
-        let result = try await context.run(args, onOutput: nil)
+        // Silent installers get 15 minutes; interactive ones wait for the user.
+        let result = try await context.run(args, timeout: silentArguments == nil ? nil : 900, onOutput: nil)
         // Installers often hand over to a child process and exit early; give it time to finish.
         for _ in 0..<120 where !isInstalled(in: bottle) {
             try await Task.sleep(nanoseconds: 1_000_000_000)

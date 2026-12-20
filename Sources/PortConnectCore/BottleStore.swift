@@ -64,7 +64,7 @@ public enum BottleStore {
         // Skip the Mono/Gecko download prompts: they block an unattended setup.
         let result = try await context.run(["wineboot", "--init"],
                                            extraEnvironment: ["WINEDLLOVERRIDES": "mscoree,mshtml="],
-                                           onOutput: log)
+                                           timeout: 600, onOutput: log)
         await context.waitForWineserver()
         guard bottle.isInitialized else {
             throw PortConnectError.commandFailed("wineboot --init", result.status, result.output)
