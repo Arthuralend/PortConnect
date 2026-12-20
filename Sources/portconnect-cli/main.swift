@@ -132,6 +132,16 @@ func main() async -> Int32 {
             await context.killAll()
         case "delete":
             try await BottleStore.delete(try bottle(args.first ?? ""))
+        case "releases":
+            // Diagnostics: asset names of a GitHub repository's recent releases.
+            guard let repo = args.first else { throw PortConnectError.message(usage) }
+            for release in try await GitHubReleases.releases(of: repo).prefix(8) {
+                say("\(release.tag_name)\(release.prerelease ? " (pre)" : "")")
+                for asset in release.assets { say("    \(asset.name)") }
+            }
+        case "repos":
+            guard let user = args.first else { throw PortConnectError.message(usage) }
+            for name in try await GitHubReleases.repositories(of: user) { say(name) }
         case "help", "-h", "--help":
             say(usage)
         default:

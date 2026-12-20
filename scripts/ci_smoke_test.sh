@@ -16,6 +16,12 @@ check() { local name="$1"; shift; step "$name"; if "$@"; then echo "OK: $name"; 
 step "system"; sw_vers; uname -m; df -h "$HOME" | tail -1
 step "rosetta"; ls /Library/Apple/usr/libexec/oah/ 2>&1 | head -3; arch -x86_64 /usr/bin/true && echo "rosetta works"
 
+step "diagnostics: where Wine builds live"
+"$CLI" repos Gcenx | grep -iE "wine|gptk|porting|crossover|dxvk" || true
+"$CLI" releases Gcenx/macOS_Wine_builds | head -60 || true
+"$CLI" releases Gcenx/game-porting-toolkit | head -30 || true
+"$CLI" releases Gcenx/DXVK-macOS | head -20 || true
+
 check "channels resolve" "$CLI" channels
 CHANNEL="${SMOKE_CHANNEL:-wine-crossover}"
 check "install $CHANNEL" "$CLI" runtime-install "$CHANNEL"
@@ -37,8 +43,17 @@ ls -la "$PORTCONNECT_HOME/Bottles/smoke-test/prefix/drive_c/windows/system32/" |
 cat "$PORTCONNECT_HOME"/Logs/*.log 2>/dev/null | tail -20
 check "backend back to wined3d" "$CLI" set smoke-test backend wined3d
 
+with_timeout() {  # seconds command…  (macOS has no timeout(1))
+  local limit="$1"; shift
+  "$@" & local pid=$!
+  ( sleep "$limit"; kill "$pid" 2>/dev/null ) & local watchdog=$!
+  wait "$pid"; local rc=$?
+  kill "$watchdog" 2>/dev/null
+  return $rc
+}
+
 step "steam install (best effort, 15 min max)"
-if timeout 900 "$CLI" store-install smoke-test steam; then echo "OK: steam installed"; else echo "WARN: steam install did not finish ($?)"; fi
+if with_timeout 900 "$CLI" store-install smoke-test steam; then echo "OK: steam installed"; else echo "WARN: steam install did not finish ($?)"; fi
 "$CLI" programs smoke-test
 "$CLI" kill smoke-test
 step "result: FAILED=$FAILED"

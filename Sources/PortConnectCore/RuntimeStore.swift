@@ -20,7 +20,7 @@ public struct RuntimeChannel: Identifiable, Sendable {
         RuntimeChannel(
             id: "wine-crossover", title: "Wine CrossOver",
             summary: "Wine с исходниками CrossOver (MSync, MoltenVK). Рекомендуется: с ним работает D3DMetal из GPTK.",
-            repository: "Gcenx/winecx", assetPrefixes: ["wine-crossover"]),
+            repository: "Gcenx/macOS_Wine_builds", assetPrefixes: ["wine-crossover", "wine-cx"]),
         RuntimeChannel(
             id: "wine-stable", title: "Wine Stable",
             summary: "Стабильный Wine от WineHQ, собранный для macOS.",

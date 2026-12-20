@@ -12,17 +12,26 @@ public enum DXVK {
 
     public static var isDownloaded: Bool { installedVersion != nil && folder(bits: 64) != nil }
 
+    /// DXVK archives use either x64/x32 or Wine's x86_64-windows/i386-windows layout.
     static func folder(bits: Int) -> URL? {
-        FileManager.default.findDirectory(under: directory, maxDepth: 4) { dir in
-            dir.lastPathComponent == "x\(bits)" && FileManager.default.fileExists(atPath: dir.appendingPathComponent("d3d11.dll").path)
+        let names = bits == 64 ? ["x64", "x86_64-windows"] : ["x32", "i386-windows"]
+        return FileManager.default.findDirectory(under: directory, maxDepth: 6) { dir in
+            names.contains(dir.lastPathComponent)
+                && FileManager.default.fileExists(atPath: dir.appendingPathComponent("d3d11.dll").path)
         }
     }
 
     public static func download(progress: @escaping @Sendable (Double) -> Void = { _ in },
                                 log: @escaping @Sendable (String) -> Void = { _ in }) async throws -> String {
         log("Ищу DXVK в \(repository)…")
-        let (release, asset) = try await GitHubReleases.latestAsset(in: repository) { name in
-            name.hasSuffix(".tar.gz") || name.hasSuffix(".tar.xz") || name.hasSuffix(".zip")
+        let isArchive: (String) -> Bool = { $0.hasSuffix(".tar.gz") || $0.hasSuffix(".tar.xz") || $0.hasSuffix(".zip") }
+        // Prefer the plain build (DLLs for system32) over the "builtin" repack for Wine's lib folder.
+        let found = try? await GitHubReleases.latestAsset(in: repository) { isArchive($0) && !$0.contains("builtin") }
+        let release: GitHubReleases.Release, asset: GitHubReleases.Asset
+        if let found {
+            (release, asset) = found
+        } else {
+            (release, asset) = try await GitHubReleases.latestAsset(in: repository, match: isArchive)
         }
         log("Скачиваю \(asset.name)…")
         let archive = Paths.downloads.appendingPathComponent(asset.name)
@@ -31,7 +40,10 @@ public enum DXVK {
         if fm.fileExists(atPath: directory.path) { try fm.removeItem(at: directory) }
         try await Archive.extract(archive, into: directory)
         try? fm.removeItem(at: archive)
-        guard folder(bits: 64) != nil else { throw PortConnectError.message("В архиве DXVK нет папки x64.") }
+        guard folder(bits: 64) != nil else {
+            let listing = (fm.enumerator(atPath: directory.path)?.allObjects as? [String] ?? []).prefix(40).joined(separator: "\n")
+            throw PortConnectError.message("В архиве DXVK нет папки x64 с d3d11.dll. Содержимое:\n\(listing)")
+        }
         try release.tag_name.write(to: versionFile, atomically: true, encoding: .utf8)
         log("DXVK \(release.tag_name) скачан.")
         return release.tag_name

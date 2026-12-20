@@ -83,7 +83,18 @@ public enum GitHubReleases {
     }
 
     public static func releases(of repo: String) async throws -> [Release] {
-        let url = URL(string: "https://api.github.com/repos/\(repo)/releases?per_page=30")!
+        try JSONDecoder().decode([Release].self, from: try await get("repos/\(repo)/releases?per_page=30", what: repo))
+    }
+
+    /// Public repository names of a GitHub user (diagnostics).
+    public static func repositories(of user: String) async throws -> [String] {
+        struct Repo: Decodable { let name: String }
+        let data = try await get("users/\(user)/repos?per_page=100&sort=updated", what: user)
+        return try JSONDecoder().decode([Repo].self, from: data).map(\.name)
+    }
+
+    static func get(_ path: String, what: String) async throws -> Data {
+        let url = URL(string: "https://api.github.com/" + path)!
         var request = URLRequest(url: url)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue(Downloader.userAgent, forHTTPHeaderField: "User-Agent")
@@ -92,9 +103,9 @@ public enum GitHubReleases {
         }
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, http.statusCode != 200 {
-            throw PortConnectError.message("GitHub ответил \(http.statusCode) для \(repo). Попробуйте позже.")
+            throw PortConnectError.message("GitHub ответил \(http.statusCode) для \(what). Попробуйте позже.")
         }
-        return try JSONDecoder().decode([Release].self, from: data)
+        return data
     }
 
     /// The newest non-draft release (stable preferred) that has an asset matching `match`.

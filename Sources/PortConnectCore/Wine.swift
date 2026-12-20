@@ -77,8 +77,9 @@ public struct WineContext: Sendable {
     public func run(_ arguments: [String], extraEnvironment: [String: String] = [:],
                     currentDirectory: URL? = nil,
                     onOutput: (@Sendable (String) -> Void)? = nil) async throws -> ProcessResult {
-        try await Shell.run(runtime.wine, arguments, environment: environment(extra: extraEnvironment),
-                            currentDirectory: currentDirectory ?? bottle.driveC, onOutput: onOutput)
+        let fallback = FileManager.default.isDirectory(bottle.driveC) ? bottle.driveC : bottle.directory
+        return try await Shell.run(runtime.wine, arguments, environment: environment(extra: extraEnvironment),
+                                   currentDirectory: currentDirectory ?? fallback, onOutput: onOutput)
     }
 
     @discardableResult
