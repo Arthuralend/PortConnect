@@ -15,7 +15,7 @@ cat > "$STAGE/Как установить.txt" <<'TXT'
    (приложение не подписано сертификатом Apple Developer).
    Если macOS всё равно не пускает, выполните в Терминале:
      xattr -dr com.apple.quarantine /Applications/PortConnect.app
-3. В приложении установите Rosetta 2 (если попросит) и скачайте Wine CrossOver.
+3. В приложении установите Rosetta 2 (если попросит) и скачайте Wine (Game Porting Toolkit).
 4. Создайте бутылку и установите Steam во вкладке «Магазины».
 TXT
 rm -f "$DMG"

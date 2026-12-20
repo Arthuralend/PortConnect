@@ -57,7 +57,7 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(stable.matches("wine-stable-10.0-osx64.tar.xz"))
         XCTAssertFalse(stable.matches("wine-devel-10.5-osx64.tar.xz"))
         XCTAssertFalse(stable.matches("wine-stable-10.0-osx64.pkg"))
-        XCTAssertTrue(RuntimeChannel.named("wine-crossover")!.matches("wine-crossover-24.0.5-osx64.tar.xz"))
+        XCTAssertTrue(RuntimeChannel.named("gptk")!.matches("game-porting-toolkit-3.0-3.tar.xz"))
     }
 
     func testShortcutQuoting() {

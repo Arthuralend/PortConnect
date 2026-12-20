@@ -11,16 +11,15 @@ public struct RuntimeChannel: Identifiable, Sendable {
     func matches(_ asset: String) -> Bool {
         let name = asset.lowercased()
         guard name.hasSuffix(".tar.xz") || name.hasSuffix(".tar.gz") else { return false }
-        guard name.contains("osx") || name.contains("macos") else { return false }
         return assetPrefixes.contains { name.hasPrefix($0) }
     }
 
     /// Builds of Wine for macOS by Gcenx (the maintainer behind the Homebrew wine casks).
     public static let all: [RuntimeChannel] = [
         RuntimeChannel(
-            id: "wine-crossover", title: "Wine CrossOver",
-            summary: "Wine с исходниками CrossOver (MSync, MoltenVK). Рекомендуется: с ним работает D3DMetal из GPTK.",
-            repository: "Gcenx/macOS_Wine_builds", assetPrefixes: ["wine-crossover", "wine-cx"]),
+            id: "gptk", title: "Game Porting Toolkit (Wine CrossOver)",
+            summary: "Wine на исходниках CrossOver в сборке под Apple GPTK. Рекомендуется: с ним работают D3DMetal и MSync.",
+            repository: "Gcenx/game-porting-toolkit", assetPrefixes: ["game-porting-toolkit"]),
         RuntimeChannel(
             id: "wine-stable", title: "Wine Stable",
             summary: "Стабильный Wine от WineHQ, собранный для macOS.",

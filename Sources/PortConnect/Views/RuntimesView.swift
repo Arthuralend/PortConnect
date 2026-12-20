@@ -10,7 +10,7 @@ struct RuntimesView: View {
             VStack(alignment: .leading, spacing: 24) {
                 section("Установленные среды") {
                     if model.runtimes.isEmpty {
-                        Text("Пока ничего. Скачайте сборку ниже: подойдёт Wine CrossOver.").foregroundStyle(.secondary)
+                        Text("Пока ничего. Скачайте сборку ниже: рекомендуем Game Porting Toolkit.").foregroundStyle(.secondary)
                     }
                     ForEach(model.runtimes) { runtime in
                         HStack(alignment: .top) {
@@ -57,7 +57,7 @@ struct RuntimesView: View {
                         D3DMetal — часть Apple Game Porting Toolkit. Apple не разрешает распространять его вместе \
                         с другими программами, поэтому скачайте образ сами: developer.apple.com → Downloads → \
                         «Game Porting Toolkit» (нужен бесплатный Apple ID). Откройте .dmg и нажмите \
-                        «Добавить D3DMetal…» у скачанной среды Wine CrossOver. Появится её копия с D3DMetal.
+                        «Добавить D3DMetal…» у скачанной среды Game Porting Toolkit. Появится её копия с D3DMetal.
                         """)
                     .foregroundStyle(.secondary)
                     Link("Открыть страницу загрузок Apple", destination: URL(string: "https://developer.apple.com/download/all/?q=game%20porting%20toolkit")!)

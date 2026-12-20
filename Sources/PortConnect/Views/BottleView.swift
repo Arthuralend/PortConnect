@@ -72,7 +72,9 @@ struct ProgramsTab: View {
 
     private var running: [RunningProgram] { model.running.filter { $0.bottleID == bottle.id } }
     private var unpinned: [Program] {
-        discovered.filter { found in !bottle.programs.contains { $0.path == found.path } }
+        discovered.filter { found in
+            !bottle.programs.contains { $0.path == found.path || $0.name.caseInsensitiveCompare(found.name) == .orderedSame }
+        }
     }
 
     var body: some View {

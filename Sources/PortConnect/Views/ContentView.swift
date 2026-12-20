@@ -99,9 +99,9 @@ struct SetupBanner: View {
             }
             if model.runtimes.isEmpty {
                 banner(icon: "arrow.down.circle.fill", color: .blue,
-                       text: "Нет ни одной среды Wine. Рекомендуем Wine CrossOver.",
-                       button: "Скачать Wine CrossOver") {
-                    if let channel = RuntimeChannel.named("wine-crossover") { model.installRuntime(channel) }
+                       text: "Нет ни одной среды Wine. Рекомендуем сборку Game Porting Toolkit (Wine CrossOver).",
+                       button: "Скачать Wine") {
+                    if let channel = RuntimeChannel.named("gptk") { model.installRuntime(channel) }
                 }
             }
         }

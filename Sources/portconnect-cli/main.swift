@@ -6,7 +6,7 @@ let usage = """
 
       runtimes                              список сред Wine
       channels                              какие сборки Wine доступны для загрузки
-      runtime-install <канал>               скачать Wine (wine-crossover, wine-stable, wine-devel, wine-staging)
+      runtime-install <канал>               скачать Wine (gptk, wine-stable, wine-devel, wine-staging)
       gptk-import <runtime-id> <папка GPTK> добавить D3DMetal из Game Porting Toolkit
       dxvk-download                         скачать DXVK-macOS
       bottles                               список бутылок

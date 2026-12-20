@@ -17,7 +17,7 @@
 ## Что умеет прототип
 
 - **Среды Wine.** Сборки Wine для macOS скачиваются из GitHub-релизов Gcenx
-  (`Gcenx/winecx`, `Gcenx/macOS_Wine_builds`). Wine, уже установленный через
+  (`Gcenx/game-porting-toolkit`, `Gcenx/macOS_Wine_builds`). Wine, уже установленный через
   Homebrew (`wine-stable`, `game-porting-toolkit`), подхватывается сам.
 - **D3DMetal.** Импорт из образа Apple Game Porting Toolkit, который пользователь
   скачивает сам: Apple не разрешает его распространять. Создаётся APFS-клон среды
@@ -53,7 +53,7 @@
 `portconnect-cli` лежит внутри приложения: `PortConnect.app/Contents/MacOS/portconnect-cli`.
 
 ```bash
-portconnect-cli runtime-install wine-crossover
+portconnect-cli runtime-install gptk
 portconnect-cli create "Игры"
 portconnect-cli store-install igry steam
 portconnect-cli run igry ~/Downloads/setup.exe

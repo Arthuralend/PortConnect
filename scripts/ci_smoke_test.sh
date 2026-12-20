@@ -23,13 +23,20 @@ step "diagnostics: where Wine builds live"
 "$CLI" releases Gcenx/DXVK-macOS | head -20 || true
 
 check "channels resolve" "$CLI" channels
-CHANNEL="${SMOKE_CHANNEL:-wine-crossover}"
+CHANNEL="${SMOKE_CHANNEL:-gptk}"
 check "install $CHANNEL" "$CLI" runtime-install "$CHANNEL"
 if ! "$CLI" runtimes | grep -q .; then
   echo "falling back to wine-stable"
   check "install wine-stable" "$CLI" runtime-install wine-stable
 fi
 "$CLI" runtimes
+GPTK_ROOT="$("$CLI" runtimes | awk -F'\t' '/^gptk/ {print $NF; exit}')"
+if [[ -n "$GPTK_ROOT" ]]; then
+  step "gptk runtime layout"
+  ls "$GPTK_ROOT" "$GPTK_ROOT/bin" "$GPTK_ROOT/lib" 2>&1 | head -40
+  ls "$GPTK_ROOT/lib/external" 2>&1 | head
+  find "$GPTK_ROOT/.." -maxdepth 3 | head -30
+fi
 
 check "create bottle" "$CLI" create "Smoke Test"
 "$CLI" bottles
