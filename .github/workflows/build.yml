@@ -1,0 +1,71 @@
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  app:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          mkdir -p build
+          swift test 2>&1 | tee build/test-log.txt
+        shell: bash
+      - name: Build app
+        run: |
+          set -o pipefail
+          ./scripts/build_app.sh 2>&1 | tee build/build-log.txt
+        shell: bash
+      - name: Make DMG
+        run: ./scripts/make_dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PortConnect-dmg
+          path: build/PortConnect.dmg
+      - name: Publish to the "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest >/dev/null 2>&1 || \
+            gh release create latest --prerelease --title "PortConnect (latest build)" \
+              --notes "Автоматическая сборка из ветки ${GITHUB_REF_NAME}." --target "${GITHUB_SHA}"
+          gh release upload latest build/PortConnect.dmg --clobber
+      - name: Publish logs on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ci-logs >/dev/null 2>&1 || \
+            gh release create ci-logs --prerelease --title "CI logs" --notes "CI logs" --target "${GITHUB_SHA}"
+          for f in build/test-log.txt build/build-log.txt; do [ -f "$f" ] && gh release upload ci-logs "$f" --clobber; done
+
+  wine-smoke:
+    # Downloads Wine, creates a bottle and runs Windows commands on a clean macOS runner.
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rosetta 2
+        run: sudo softwareupdate --install-rosetta --agree-to-license || true
+      - name: Build CLI
+        run: swift build -c release --arch arm64 --product portconnect-cli
+      - name: Smoke test
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./scripts/ci_smoke_test.sh
+      - name: Publish logs
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ci-logs >/dev/null 2>&1 || \
+            gh release create ci-logs --prerelease --title "CI logs" --notes "CI logs" --target "${GITHUB_SHA}"
+          gh release upload ci-logs build/ci-logs/smoke.log --clobber
